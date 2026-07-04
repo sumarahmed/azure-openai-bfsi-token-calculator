@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure OpenAI GPT-4 Family Token Calculator for BFSI Documents</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --card2: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(255,255,255,.12);
+      --accent: #38bdf8;
+      --accent2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #fb7185;
+      --shadow: 0 24px 80px rgba(0,0,0,.35);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(56,189,248,.20), transparent 35%),
+        radial-gradient(circle at top right, rgba(34,197,94,.13), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 40px 0 64px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .hero-card, .calculator, .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.035));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-card {
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: rgba(56,189,248,.12);
+      right: -100px;
+      top: -120px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 5vw, 58px);
+      line-height: .98;
+      margin: 0 0 18px;
+      letter-spacing: -0.055em;
+    }
+
+    .lead {
+      color: #cbd5e1;
+      font-size: 18px;
+      line-height: 1.6;
+      max-width: 780px;
+      margin: 0;
+    }
+
+    .summary-card {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      border-radius: 999px;
+      color: #dbeafe;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .big-number {
+      font-size: clamp(34px, 6vw, 60px);
+      font-weight: 850;
+      letter-spacing: -0.06em;
+      margin: 22px 0 6px;
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: .95fr 1.05fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .calculator, .panel {
+      padding: 26px;
+    }
+
+    .section-title {
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+
+    .section-subtitle {
+      margin: 0 0 22px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      background: rgba(15,23,42,.78);
+      color: var(--text);
+      border: 1px solid var(--line);
+      outline: none;
+      border-radius: 15px;
+      padding: 14px 15px;
+      font-size: 16px;
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(56,189,248,.75);
+      box-shadow: 0 0 0 4px rgba(56,189,248,.12);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .hint {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .toggle {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.05);
+      border-radius: 15px;
+      padding: 12px 10px;
+      cursor: pointer;
+      text-align: center;
+      color: #cbd5e1;
+      font-weight: 750;
+      transition: .18s ease;
+      user-select: none;
+    }
+
+    .toggle.active {
+      border-color: rgba(56,189,248,.85);
+      background: rgba(56,189,248,.16);
+      color: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .result-box {
+      background: rgba(15,23,42,.78);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .result-box.full {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(56,189,248,.18), rgba(34,197,94,.13));
+    }
+
+    .result-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .result-value {
+      font-size: 28px;
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      word-break: break-word;
+    }
+
+    .result-note {
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .btns {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #06111d;
+      background: var(--accent);
+    }
+
+    button.secondary {
+      color: var(--text);
+      background: rgba(255,255,255,.10);
+      border: 1px solid var(--line);
+    }
+
+    .doc-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .doc {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 15px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(15,23,42,.55);
+      cursor: pointer;
+      transition: .18s ease;
+    }
+
+    .doc:hover {
+      border-color: rgba(56,189,248,.55);
+      background: rgba(56,189,248,.08);
+    }
+
+    .doc-name {
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .doc-desc {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .doc-token {
+      color: #bae6fd;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .mini {
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.055);
+      border: 1px solid var(--line);
+    }
+
+    .mini h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .mini p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .notice {
+      margin-top: 24px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(245,158,11,.35);
+      background: rgba(245,158,11,.09);
+      color: #fde68a;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .footer {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .tag {
+      border: 1px solid var(--line);
+      color: #cbd5e1;
+      background: rgba(255,255,255,.055);
+      border-radius: 999px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    @media (max-width: 930px) {
+      .hero, .grid, .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .row, .results, .toggle-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-card, .calculator, .panel, .summary-card {
+        padding: 22px;
+      }
+
+      .doc {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-card">
+        <div class="eyebrow">Azure OpenAI GPT-4 Family</div>
+        <h1>BFSI Document Token Calculator</h1>
+        <p class="lead">
+          Estimate how many tokens will be consumed when invoice, banking, lending, insurance, KYC, and compliance documents are sent to Azure OpenAI GPT-4 family models.
+        </p>
+        <div class="tag-row">
+          <span class="tag">Invoices</span>
+          <span class="tag">Bank statements</span>
+          <span class="tag">KYC / ID</span>
+          <span class="tag">Loan documents</span>
+          <span class="tag">Claims</span>
+          <span class="tag">Multilingual uplift</span>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div>
+          <span class="pill">Live estimate</span>
+          <div class="big-number" id="heroTotal">0</div>
+          <div class="summary-label">estimated total tokens</div>
+        </div>
+        <div class="footer">
+          This calculator estimates token volume only. Azure OpenAI cost still depends on model, region, input/output split, deployment type, and your Microsoft agreement.
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="calculator">
+        <h2 class="section-title">Calculator</h2>
+        <p class="section-subtitle">Enter page volume, pick an input source and model, and an estimated tokens-per-page. Default invoice estimate is 1,500 tokens per page.</p>
+
+        <div class="field">
+          <label for="docType">Document type</label>
+          <select id="docType">
+            <option value="1500">Invoice / Purchase Order — 1,500 tokens/page</option>
+            <option value="2500">Bank Statement — 2,500 tokens/page</option>
+            <option value="900">Passport / Driver Licence / ID — 900 tokens/page</option>
+            <option value="2200">Loan Application Pack — 2,200 tokens/page</option>
+            <option value="1800">Insurance Claim Form — 1,800 tokens/page</option>
+            <option value="2000">Policy Document — 2,000 tokens/page</option>
+            <option value="1700">KYC / AML Form — 1,700 tokens/page</option>
+            <option value="1400">Credit Card Statement — 1,400 tokens/page</option>
+            <option value="2300">Mortgage Supporting Docs — 2,300 tokens/page</option>
+            <option value="1600">Compliance / Audit Evidence — 1,600 tokens/page</option>
+            <option value="custom">Custom</option>
+          </select>
+          <div class="hint">Selecting a document type updates the token-per-page estimate. You can override it manually. These per-page figures are planning heuristics, not measured tokenizer output — validate against real OCR text before relying on them.</div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="modelFamily">Azure OpenAI model</label>
+            <select id="modelFamily">
+              <option value="gpt4">GPT-4 / GPT-4 Turbo (cl100k_base tokenizer)</option>
+              <option value="gpt4o" selected>GPT-4o / GPT-4o mini (o200k_base tokenizer)</option>
+              <option value="mixed">Mixed / not sure yet</option>
+            </select>
+            <div class="hint">GPT-4 family models don't all use the same tokenizer, so identical text can produce different token counts. This selector is for documentation in the summary only — totals below are <strong>not</strong> numerically adjusted by model. Confirm exact counts with the tokenizer for your target model (e.g. tiktoken).</div>
+          </div>
+
+          <div class="field">
+            <label>Input source</label>
+            <div class="toggle-grid" id="inputModeToggles" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="toggle active" data-mode="text">OCR text</div>
+              <div class="toggle" data-mode="vision">Image / vision</div>
+            </div>
+            <div class="hint">"Image / vision" assumes pages are sent as images to a vision-capable model. Vision input tokens are driven by image resolution/tiling, not word count, and don't scale with language.</div>
+          </div>
+        </div>
+
+        <div class="field" id="detailLevelField" style="display:none;">
+          <label>Image detail level</label>
+          <div class="toggle-grid" id="detailToggles" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="toggle" data-detail="low" data-tokens="85">Low detail (~85 tokens/image, flat)</div>
+            <div class="toggle active" data-detail="high" data-tokens="765">High detail (~765 tokens/image, typical full-page scan)</div>
+          </div>
+          <div class="hint">Illustrative defaults based on the published low/high-detail tiling approach for GPT-4 vision models — actual token counts vary by exact resolution and model version. Picking a level fills in the field below; override it if you know your real image dimensions.</div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="pages">Number of pages</label>
+            <input id="pages" type="number" min="0" step="1" value="1000000" />
+          </div>
+
+          <div class="field">
+            <label for="exceptionRate">Exception rate (%)</label>
+            <input id="exceptionRate" type="number" min="0" max="100" step="0.01" value="1" />
+            <div class="hint">Use 100% if every page goes to GPT-4. Use 1% when only exception documents go to GPT-4.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="tokensPerPage" id="tokensPerPageLabel">Tokens per page</label>
+            <input id="tokensPerPage" type="number" min="0" step="1" value="1500" />
+          </div>
+
+          <div class="field">
+            <label for="promptTokens">Prompt/schema tokens per page</label>
+            <input id="promptTokens" type="number" min="0" step="1" value="1000" />
+            <div class="hint">System prompt, extraction rules, schema, formatting instructions, examples.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="outputTokens">Output tokens per page</label>
+            <input id="outputTokens" type="number" min="0" step="1" value="500" />
+            <div class="hint">Extracted JSON, confidence values, validation notes, or explanation. Output is always text, so language uplift still applies here even in vision mode.</div>
+          </div>
+
+          <div class="field">
+            <label>Multilingual?</label>
+            <div class="toggle-grid" id="langToggles">
+              <div class="toggle active" data-uplift="1">English / Latin</div>
+              <div class="toggle" data-uplift="1.25">Mixed European</div>
+              <div class="toggle" data-uplift="1.6">Arabic / Hebrew</div>
+              <div class="toggle" data-uplift="1.8">CJK / Indic</div>
+              <div class="toggle" data-uplift="custom">Custom</div>
+            </div>
+            <input id="customUplift" type="number" min="0.5" step="0.05" value="1.5" style="margin-top:10px; display:none;" />
+            <div class="hint">Actual overhead depends on script and tokenizer, not just language — these presets are rough directional estimates, not measured values. Applies to document text and output tokens; it does not apply to image/vision input tokens or to prompt/schema tokens.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="retries">Retries / re-processing passes per page</label>
+          <input id="retries" type="number" min="1" step="0.1" value="1" />
+          <div class="hint">Average number of times a page's content is sent through the model end-to-end, including validation retries, corrections, or multi-step chains. Use 1 for a single pass — this multiplies the total below.</div>
+        </div>
+
+        <div class="btns">
+          <button onclick="calculate()">Calculate tokens</button>
+          <button class="secondary" onclick="resetDefaults()">Reset</button>
+          <button class="secondary" onclick="copySummary()">Copy summary</button>
+        </div>
+
+        <div class="results">
+          <div class="result-box">
+            <div class="result-label">Pages sent to GPT</div>
+            <div class="result-value" id="exceptionPages">0</div>
+          </div>
+          <div class="result-box">
+            <div class="result-label">Input mode</div>
+            <div class="result-value" id="inputModeDisplay">OCR text</div>
+          </div>
+          <div class="result-box">
+            <div class="result-label">Language uplift</div>
+            <div class="result-value" id="upliftDisplay">1.00×</div>
+          </div>
+          <div class="result-box">
+            <div class="result-label">Input tokens</div>
+            <div class="result-value" id="inputTokens">0</div>
+          </div>
+          <div class="result-box">
+            <div class="result-label">Output tokens</div>
+            <div class="result-value" id="outputTokensResult">0</div>
+          </div>
+          <div class="result-box full">
+            <div class="result-label">Total estimated Azure OpenAI tokens</div>
+            <div class="result-value" id="totalTokens">0</div>
+            <div class="result-note" id="summaryText">Enter values to calculate total token usage.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Top BFSI document guidance</h2>
+        <p class="section-subtitle">Use these as starting estimates. Best practice is to measure real OCR text with the target model tokenizer.</p>
+
+        <div class="doc-list" id="docList">
+          <div class="doc" data-tokens="1500"><div><div class="doc-name">1. Invoice / Purchase Order</div><div class="doc-desc">Vendor, buyer, addresses, totals, tax, line items, payment terms.</div></div><div class="doc-token">1,500</div></div>
+          <div class="doc" data-tokens="2500"><div><div class="doc-name">2. Bank Statement</div><div class="doc-desc">Tables, transaction rows, balances, dates, descriptions, references.</div></div><div class="doc-token">2,500</div></div>
+          <div class="doc" data-tokens="900"><div><div class="doc-name">3. Passport / Driver Licence / ID</div><div class="doc-desc">Usually shorter, but OCR noise and MRZ can add tokens.</div></div><div class="doc-token">900</div></div>
+          <div class="doc" data-tokens="2200"><div><div class="doc-name">4. Loan Application Pack</div><div class="doc-desc">Applicant details, income, liabilities, declarations, checklists.</div></div><div class="doc-token">2,200</div></div>
+          <div class="doc" data-tokens="1800"><div><div class="doc-name">5. Insurance Claim Form</div><div class="doc-desc">Incident details, policy references, claimant data, supporting notes.</div></div><div class="doc-token">1,800</div></div>
+          <div class="doc" data-tokens="2000"><div><div class="doc-name">6. Policy Document</div><div class="doc-desc">Dense clauses, exclusions, definitions, coverage rules.</div></div><div class="doc-token">2,000</div></div>
+          <div class="doc" data-tokens="1700"><div><div class="doc-name">7. KYC / AML Form</div><div class="doc-desc">Entity details, beneficial ownership, risk data, compliance flags.</div></div><div class="doc-token">1,700</div></div>
+          <div class="doc" data-tokens="1400"><div><div class="doc-name">8. Credit Card Statement</div><div class="doc-desc">Merchant rows, fees, interest, balances, cardholder details.</div></div><div class="doc-token">1,400</div></div>
+          <div class="doc" data-tokens="2300"><div><div class="doc-name">9. Mortgage Supporting Documents</div><div class="doc-desc">Payslips, assets, liabilities, property details, evidence packs.</div></div><div class="doc-token">2,300</div></div>
+          <div class="doc" data-tokens="1600"><div><div class="doc-name">10. Compliance / Audit Evidence</div><div class="doc-desc">Controls, exceptions, notes, screenshots, audit observations.</div></div><div class="doc-token">1,600</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-grid">
+      <div class="mini">
+        <h3>What counts as input?</h3>
+        <p>OCR text, system prompts, extraction instructions, examples, rules, schema, previous context, and retry prompts — or, for vision-based pipelines, image tokens calculated from resolution/tiling rather than word count.</p>
+      </div>
+      <div class="mini">
+        <h3>What counts as output?</h3>
+        <p>Extracted JSON, field confidence, validation comments, error messages, and any explanation generated by the model. Output is always text, so it always carries language-driven token overhead.</p>
+      </div>
+      <div class="mini">
+        <h3>Why multilingual matters</h3>
+        <p>Token usage differs by script, not just language — Arabic, Hebrew, CJK, and Indic scripts commonly use more tokens per character than Latin script under GPT-4 family tokenizers. The presets here are directional estimates; measure real samples for anything beyond rough planning.</p>
+      </div>
+      <div class="mini">
+        <h3>Model / tokenizer differences</h3>
+        <p>GPT-4 and GPT-4 Turbo use the cl100k_base tokenizer; GPT-4o and GPT-4o mini use o200k_base. The same text can tokenize differently between them. This tool doesn't apply a numeric correction for that — confirm counts with the tokenizer for your target model.</p>
+      </div>
+    </section>
+
+    <div class="notice">
+      <strong>Important:</strong> This is a planning calculator built on a simplified linear per-page model. Exact token count requires the real OCR (or image) input and the exact tokenizer for your chosen GPT-4 family model — vision input in particular uses a different, resolution-driven formula that this tool only approximates. For production sizing, sample 100–500 real documents, calculate actual input/output tokens with your target model's tokenizer, then use the measured average.
+    </div>
+  </main>
+
+  <script>
+    let uplift = 1;
+    let inputMode = "text";
+    let lastSummary = "";
+
+    const fmt = new Intl.NumberFormat("en-US");
+
+    function numberValue(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) && value >= 0 ? value : 0;
+    }
+
+    function currentUplift() {
+      const active = document.querySelector("#langToggles .toggle.active");
+      if (!active) return 1;
+      if (active.dataset.uplift === "custom") {
+        const custom = Number(document.getElementById("customUplift").value);
+        return Number.isFinite(custom) && custom > 0 ? custom : 1;
+      }
+      return Number(active.dataset.uplift);
+    }
+
+    function calculate() {
+      uplift = currentUplift();
+
+      const pages = numberValue("pages");
+      const exceptionRate = numberValue("exceptionRate");
+      const tokensPerPage = numberValue("tokensPerPage");
+      const promptTokens = numberValue("promptTokens");
+      const outputPerPageRaw = numberValue("outputTokens");
+      const retries = Math.max(1, numberValue("retries") || 1);
+
+      const pagesToGPT = pages * (exceptionRate / 100);
+
+      // Vision/image input tokens are resolution-driven, not language-driven.
+      const adjustedDocTokens = inputMode === "vision" ? tokensPerPage : tokensPerPage * uplift;
+      const inputPerPage = adjustedDocTokens + promptTokens;
+
+      // Output is always text, so language uplift still applies there even in vision mode.
+      const outputPerPage = outputPerPageRaw * uplift;
+
+      const totalInput = pagesToGPT * inputPerPage * retries;
+      const totalOutput = pagesToGPT * outputPerPage * retries;
+      const total = totalInput + totalOutput;
+
+      document.getElementById("exceptionPages").textContent = fmt.format(Math.round(pagesToGPT));
+      document.getElementById("inputModeDisplay").textContent = inputMode === "vision" ? "Image / vision" : "OCR text";
+      document.getElementById("upliftDisplay").textContent = inputMode === "vision"
+        ? `${uplift.toFixed(2)}× (output only)`
+        : uplift.toFixed(2) + "×";
+      document.getElementById("inputTokens").textContent = fmt.format(Math.round(totalInput));
+      document.getElementById("outputTokensResult").textContent = fmt.format(Math.round(totalOutput));
+      document.getElementById("totalTokens").textContent = fmt.format(Math.round(total));
+      document.getElementById("heroTotal").textContent = fmt.format(Math.round(total));
+
+      const modelLabel = document.getElementById("modelFamily").selectedOptions[0].textContent;
+
+      lastSummary =
+        `Model (reference only): ${modelLabel} | Input source: ${inputMode === "vision" ? "Image/vision" : "OCR text"} | ` +
+        `Pages: ${fmt.format(pages)} | Exception rate: ${exceptionRate}% | Pages sent to GPT: ${fmt.format(Math.round(pagesToGPT))} | ` +
+        `Tokens/page: ${fmt.format(tokensPerPage)} | Prompt/schema/page: ${fmt.format(promptTokens)} | Output/page: ${fmt.format(outputPerPageRaw)} | ` +
+        `Language uplift: ${uplift.toFixed(2)}x | Retries/passes: ${retries.toFixed(2)}x | Input tokens: ${fmt.format(Math.round(totalInput))} | ` +
+        `Output tokens: ${fmt.format(Math.round(totalOutput))} | Total tokens: ${fmt.format(Math.round(total))}`;
+
+      document.getElementById("summaryText").textContent = lastSummary;
+    }
+
+    function setInputMode(mode) {
+      inputMode = mode;
+      document.querySelectorAll("#inputModeToggles .toggle").forEach(t => t.classList.remove("active"));
+      document.querySelector(`#inputModeToggles .toggle[data-mode="${mode}"]`).classList.add("active");
+
+      const detailField = document.getElementById("detailLevelField");
+      const tokensLabel = document.getElementById("tokensPerPageLabel");
+      const tokensInput = document.getElementById("tokensPerPage");
+
+      if (mode === "vision") {
+        detailField.style.display = "";
+        tokensLabel.textContent = "Image tokens per page (estimated)";
+        const activeDetail = document.querySelector("#detailToggles .toggle.active")
+          || document.querySelector('#detailToggles .toggle[data-detail="high"]');
+        tokensInput.value = activeDetail.dataset.tokens;
+      } else {
+        detailField.style.display = "none";
+        tokensLabel.textContent = "Tokens per page";
+        const docTypeVal = document.getElementById("docType").value;
+        if (docTypeVal !== "custom") {
+          tokensInput.value = docTypeVal;
+        }
+      }
+    }
+
+    function resetDefaults() {
+      document.getElementById("docType").value = "1500";
+      document.getElementById("modelFamily").value = "gpt4o";
+      document.getElementById("pages").value = 1000000;
+      document.getElementById("exceptionRate").value = 1;
+      document.getElementById("tokensPerPage").value = 1500;
+      document.getElementById("promptTokens").value = 1000;
+      document.getElementById("outputTokens").value = 500;
+      document.getElementById("retries").value = 1;
+      document.getElementById("customUplift").value = 1.5;
+      document.getElementById("customUplift").style.display = "none";
+
+      document.querySelectorAll("#detailToggles .toggle").forEach(t => t.classList.remove("active"));
+      document.querySelector('#detailToggles .toggle[data-detail="high"]').classList.add("active");
+
+      document.querySelectorAll("#langToggles .toggle").forEach(t => t.classList.remove("active"));
+      document.querySelector('#langToggles .toggle[data-uplift="1"]').classList.add("active");
+
+      setInputMode("text");
+      calculate();
+    }
+
+    function copySummary() {
+      calculate();
+      navigator.clipboard.writeText(lastSummary).then(() => {
+        alert("Summary copied.");
+      }).catch(() => {
+        alert("Could not copy automatically. You can select and copy the summary from the result box.");
+      });
+    }
+
+    document.getElementById("docType").addEventListener("change", function () {
+      if (this.value !== "custom" && inputMode !== "vision") {
+        document.getElementById("tokensPerPage").value = this.value;
+        calculate();
+      }
+    });
+
+    document.querySelectorAll("input, select").forEach(el => {
+      el.addEventListener("input", calculate);
+      el.addEventListener("change", calculate);
+    });
+
+    document.querySelectorAll("#inputModeToggles .toggle").forEach(el => {
+      el.addEventListener("click", function () {
+        setInputMode(this.dataset.mode);
+        calculate();
+      });
+    });
+
+    document.querySelectorAll("#detailToggles .toggle").forEach(el => {
+      el.addEventListener("click", function () {
+        document.querySelectorAll("#detailToggles .toggle").forEach(t => t.classList.remove("active"));
+        this.classList.add("active");
+        document.getElementById("tokensPerPage").value = this.dataset.tokens;
+        calculate();
+      });
+    });
+
+    document.querySelectorAll("#langToggles .toggle").forEach(el => {
+      el.addEventListener("click", function () {
+        document.querySelectorAll("#langToggles .toggle").forEach(t => t.classList.remove("active"));
+        this.classList.add("active");
+        document.getElementById("customUplift").style.display = this.dataset.uplift === "custom" ? "" : "none";
+        calculate();
+      });
+    });
+
+    document.querySelectorAll(".doc").forEach(el => {
+      el.addEventListener("click", function () {
+        if (inputMode === "vision") return;
+        const tokens = this.dataset.tokens;
+        document.getElementById("tokensPerPage").value = tokens;
+        document.getElementById("docType").value = "custom";
+        calculate();
+      });
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
